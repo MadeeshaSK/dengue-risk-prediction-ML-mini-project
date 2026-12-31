@@ -1,0 +1,42 @@
+=== EDA Summary: Sri Lanka Weekly Dengue Cases & Weather (2016-2026) ===
+Cleaned records: 13,774 rows x 17 cols (25 districts)
+Date range: 2016-01-02 to 2026-09-06
+Total reported dengue cases: 694,933
+National peak week: 2017-07-15 (10,590 cases)
+Weekly cases skewness (district level): 7.87 (strongly right-skewed)
+Top 5 districts share of all cases: 54.3%
+
+Top 5 districts (total cases):
+  - Colombo: 139,656
+  - Gampaha: 94,008
+  - Kandy: 60,148
+  - Kalutara: 45,604
+  - Jaffna: 38,142
+
+Bottom 5 districts (total cases):
+  - Nuwara Eliya: 4,209
+  - Vavuniya: 3,528
+  - Mannar: 2,500
+  - Kilinochchi: 2,209
+  - Mullaitivu: 1,435
+
+Train / Test split (from features.csv):
+  - Train (< 2025-01-01): 11,550 rows | High risk: 25.5%
+  - Test (>= 2025-01-01): 1,973 rows | High risk: 27.1%
+
+Spearman correlation between lagged weather and weekly cases:
+variable   Humidity (%)  Max wind (km/h)  Mean temp (C)  Rain days (>=1mm)  Rainfall (mm)
+lag_weeks                                                                                
+0                 0.214           -0.127         -0.179              0.212          0.174
+1                 0.237           -0.134         -0.189              0.231          0.197
+2                 0.259           -0.140         -0.194              0.253          0.218
+3                 0.277           -0.152         -0.201              0.269          0.235
+4                 0.293           -0.156         -0.206              0.286          0.256
+
+Charts saved in report/:
+  - 01_national_weekly_cases.png
+  - 02_district_burden_all25.png
+  - 03_seasonality_monsoon.png
+  - 04_weather_lag_correlation.png
+  - 05_class_balance_and_split.png
+  - 06_correlation_heatmap.png

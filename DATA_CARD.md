@@ -1,8 +1,9 @@
 # Data Card: Sri Lanka Weekly Dengue Cases & Weather Dataset (2016–2026)
 
 ## Overview
-- **Dataset file:** `data/sri_lanka_dengue_weather.csv` (1.2 MB)
-- **Records:** **13,949** rows × **17** columns
+- **Published dataset (Kaggle):** https://www.kaggle.com/datasets/madeeshask/sri-lanka-weekly-dengue-cases-and-weather
+- **Raw collected file:** `data/sri_lanka_dengue_weather.csv` (13,949 rows × 17 cols)
+- **Cleaned published file:** `data/sri_lanka_dengue_clean.csv` (13,774 rows × 17 cols)
 - **Geographic coverage:** All **25 administrative districts** of Sri Lanka
 - **Temporal coverage:** **2016-01-02 to 2026-09-13** (558 epidemiological weeks per district; 557 for Puttalam)
 - **Unit of observation:** One row per `(district, week)` pair
