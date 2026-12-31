@@ -1,0 +1,152 @@
+{
+  "Ampara": {
+    "train_median": 18.0,
+    "train_mean": 34.61,
+    "train_q75_raw": 39.0,
+    "high_risk_threshold": 39.0
+  },
+  "Anuradhapura": {
+    "train_median": 9.0,
+    "train_mean": 16.09,
+    "train_q75_raw": 18.0,
+    "high_risk_threshold": 18.0
+  },
+  "Badulla": {
+    "train_median": 15.0,
+    "train_mean": 24.95,
+    "train_q75_raw": 30.0,
+    "high_risk_threshold": 30.0
+  },
+  "Batticaloa": {
+    "train_median": 27.0,
+    "train_mean": 54.43,
+    "train_q75_raw": 67.0,
+    "high_risk_threshold": 67.0
+  },
+  "Colombo": {
+    "train_median": 167.5,
+    "train_mean": 234.8,
+    "train_q75_raw": 312.0,
+    "high_risk_threshold": 312.0
+  },
+  "Galle": {
+    "train_median": 29.0,
+    "train_mean": 50.19,
+    "train_q75_raw": 69.0,
+    "high_risk_threshold": 69.0
+  },
+  "Gampaha": {
+    "train_median": 82.0,
+    "train_mean": 153.62,
+    "train_q75_raw": 162.0,
+    "high_risk_threshold": 162.0
+  },
+  "Hambantota": {
+    "train_median": 17.0,
+    "train_mean": 24.62,
+    "train_q75_raw": 33.0,
+    "high_risk_threshold": 33.0
+  },
+  "Jaffna": {
+    "train_median": 39.0,
+    "train_mean": 76.18,
+    "train_q75_raw": 81.0,
+    "high_risk_threshold": 81.0
+  },
+  "Kalutara": {
+    "train_median": 50.0,
+    "train_mean": 77.11,
+    "train_q75_raw": 91.25,
+    "high_risk_threshold": 92.0
+  },
+  "Kandy": {
+    "train_median": 66.0,
+    "train_mean": 106.63,
+    "train_q75_raw": 124.25,
+    "high_risk_threshold": 125.0
+  },
+  "Kegalle": {
+    "train_median": 29.0,
+    "train_mean": 50.19,
+    "train_q75_raw": 49.25,
+    "high_risk_threshold": 50.0
+  },
+  "Kilinochchi": {
+    "train_median": 2.0,
+    "train_mean": 4.24,
+    "train_q75_raw": 5.25,
+    "high_risk_threshold": 6.0
+  },
+  "Kurunegala": {
+    "train_median": 35.0,
+    "train_mean": 59.25,
+    "train_q75_raw": 64.0,
+    "high_risk_threshold": 64.0
+  },
+  "Mannar": {
+    "train_median": 1.0,
+    "train_mean": 4.76,
+    "train_q75_raw": 5.0,
+    "high_risk_threshold": 5.0
+  },
+  "Matale": {
+    "train_median": 16.0,
+    "train_mean": 25.72,
+    "train_q75_raw": 32.0,
+    "high_risk_threshold": 32.0
+  },
+  "Matara": {
+    "train_median": 25.0,
+    "train_mean": 39.98,
+    "train_q75_raw": 46.0,
+    "high_risk_threshold": 46.0
+  },
+  "Monaragala": {
+    "train_median": 9.0,
+    "train_mean": 15.89,
+    "train_q75_raw": 17.0,
+    "high_risk_threshold": 17.0
+  },
+  "Mullaitivu": {
+    "train_median": 1.0,
+    "train_mean": 2.73,
+    "train_q75_raw": 3.0,
+    "high_risk_threshold": 5.0
+  },
+  "Nuwara Eliya": {
+    "train_median": 4.0,
+    "train_mean": 6.69,
+    "train_q75_raw": 8.0,
+    "high_risk_threshold": 8.0
+  },
+  "Polonnaruwa": {
+    "train_median": 5.0,
+    "train_mean": 8.95,
+    "train_q75_raw": 11.0,
+    "high_risk_threshold": 11.0
+  },
+  "Puttalam": {
+    "train_median": 19.0,
+    "train_mean": 41.82,
+    "train_q75_raw": 42.0,
+    "high_risk_threshold": 42.0
+  },
+  "Ratnapura": {
+    "train_median": 40.0,
+    "train_mean": 53.16,
+    "train_q75_raw": 62.25,
+    "high_risk_threshold": 63.0
+  },
+  "Trincomalee": {
+    "train_median": 12.0,
+    "train_mean": 32.11,
+    "train_q75_raw": 29.0,
+    "high_risk_threshold": 29.0
+  },
+  "Vavuniya": {
+    "train_median": 3.0,
+    "train_mean": 6.97,
+    "train_q75_raw": 9.0,
+    "high_risk_threshold": 9.0
+  }
+}
