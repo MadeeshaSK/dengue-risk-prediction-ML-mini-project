@@ -167,7 +167,8 @@ def build_features(clean_df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, dict
         g["cases_next_week"] = g["cases"].shift(-1)
         g["high_risk_next_week"] = (g["cases_next_week"] >= g["district_train_q75"]).astype(float)
 
-        # Ensure lag window also has no large missing/dropped gap right before current row.
+        # Gap across the 4-week lag window (recorded only, NOT used to filter rows:
+        # some lag features therefore span a missing or removed week).
         g["prev_gap_4_days"] = (g["start_date"] - g["start_date"].shift(4)).dt.days
 
         engineered_parts.append(g)

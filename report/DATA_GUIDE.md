@@ -113,7 +113,7 @@ A **clean** dataset has consistent names and date formats, zero missing/blank/ga
 - **Districts:** `25 / 25` (`551` weeks each, except Puttalam with `550`)
 
 ### 4 Small Real-World Quirks Kept Intentionally *(never invent fake values!)*
-1. **Puttalam has 550 weeks instead of 551:** 1 missing week (`2026-02-09`) in the upstream case table. When building `features.csv`, `preprocess.py` ensures no row crosses a gap > 10 days.
+1. **Puttalam has 550 weeks instead of 551:** 1 missing week (`2026-02-09`) in the upstream case table. When building `features.csv`, `preprocess.py` ensures no target crosses a gap > 10 days. Lag features can still span a missing or removed week.
 2. **`year` differs from `epi_year` on 300 year-boundary rows:** normal epidemiological week numbering (late-December weeks belong to `epi_week = 1` of the next `epi_year`). Also, `2025-12-20` is labeled `epi_year = 2026, epi_week = 53` in the source. Always use `start_date` / `year` for chronological ordering.
 3. **9-day gap at `2025-12-29`:** Epidemiology Unit shifted reporting start from Saturday to Monday at the start of 2026.
 4. **One low Colombo week (`2016-03-26`: 20 cases):** kept because neighboring districts (`Gampaha`, `Kalutara`, `Kandy`, `Matale`, `Galle`) looked normal — likely a reporting/holiday dip rather than a column shift.

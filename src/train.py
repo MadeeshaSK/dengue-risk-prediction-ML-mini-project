@@ -686,16 +686,15 @@ def main() -> None:
     metrics_df = pd.DataFrame(results)
     metrics_df.to_csv(REPORT_DIR / "metrics_table.csv", index=False)
 
-    # Select winning advanced model by highest PR-AUC + ROC-AUC + F1 composite (rank sum / ROC-AUC tie-break)
-    advanced_names = ["LightGBM", "CatBoost", "Stacking Ensemble"]
-    adv_df = metrics_df[metrics_df["model"].isin(advanced_names)].copy()
-    adv_df["rank_score"] = (
-        adv_df["roc_auc"].rank(ascending=False)
-        + adv_df["pr_auc"].rank(ascending=False)
-        + adv_df["f1"].rank(ascending=False)
-        + adv_df["mcc"].rank(ascending=False)
-    )
-    winner_name = adv_df.sort_values(["rank_score", "roc_auc"], ascending=[True, False]).iloc[0]["model"]
+    # Select the winner on TRAINING data only (lowest out-of-fold log loss).
+    # Test-set scores are never used for this choice.
+    oof_log_loss = {
+        "LightGBM": log_loss(y_meta_oof, oof_lgb[oof_mask]),
+        "CatBoost": log_loss(y_meta_oof, oof_cat[oof_mask]),
+        "Stacking Ensemble": log_loss(y_meta_oof, oof_stack),
+    }
+    winner_name = min(oof_log_loss, key=oof_log_loss.get)
+    print(f"  OOF log loss (training only): { {k: round(float(v), 4) for k, v in oof_log_loss.items()} }")
     winner_row = metrics_df[metrics_df["model"] == winner_name].iloc[0].to_dict()
     print(f"\nSelected winning advanced model: {winner_name}", flush=True)
 
@@ -775,6 +774,9 @@ def main() -> None:
         "",
         "--- Full Metrics Table ---",
         metrics_df.to_string(index=False),
+        "",
+        "--- Model Selection (lowest out-of-fold log loss, training data only) ---",
+        *[f"{name}: {value:.4f}" for name, value in oof_log_loss.items()],
         "",
         "--- Best Hyperparameters (TimeSeriesSplit 5-fold CV) ---",
         f"Logistic Regression: C={best_lr_c} (OOF F1 cutoff={t_lr:.2f})",

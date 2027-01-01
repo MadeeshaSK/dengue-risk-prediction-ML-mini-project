@@ -75,6 +75,7 @@ dengue-risk-prediction-ML-mini-project/
 ```powershell
 git clone https://github.com/MadeeshaSK/dengue-risk-prediction-ML-mini-project.git
 cd dengue-risk-prediction-ML-mini-project
+# Requires Python 3.12 or newer
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
@@ -116,7 +117,8 @@ python src/train.py          # Trains/tunes all 6 models, saves models/model.pkl
 | Stacking Ensemble | 0.27 | 0.843 | 0.820 | 0.688 | 0.770 | 0.871 | 0.727 | 0.619 | 0.910 | 0.808 | 0.342 | 0.106 |
 
 ### Why CatBoost Was Selected
-- Best overall rank across key metrics: highest **ROC-AUC (`0.911`)** and **MCC (`0.620`)**, best calibration (**Log Loss `0.333`**, **Brier `0.103`**), and native handling of the categorical `district` feature.
+- Selected by the lowest out-of-fold log loss on training data only (CatBoost `0.277`, Stacking `0.282`, LightGBM `0.283`).
+- On the test set it also has the highest **ROC-AUC (`0.911`)** and **MCC (`0.620`)**, best calibration (**Log Loss `0.333`**, **Brier `0.103`**), and native handling of the categorical `district` feature.
 - Outperforms Naive Persistence by **+0.101 ROC-AUC** and **+0.214 PR-AUC** (`0.807` vs `0.593`). *(Honest comparison: F1 improves modestly from `0.721` to `0.724`; Stacking reaches the highest Recall `0.770` and F1 `0.727` at cutoff `0.27` with slightly weaker calibration.)*
 - Best hyperparameters (`TimeSeriesSplit` 5-fold CV): `iterations=600, learning_rate=0.03, depth=4, l2_leaf_reg=3.0`.
 
@@ -135,6 +137,7 @@ python src/train.py          # Trains/tunes all 6 models, saves models/model.pkl
 
 - Weather uses ERA5 reanalysis point coordinates at each **district capital** rather than population-weighted averages across mountainous or large districts.
 - Official weekly case reports are subject to holiday/reporting delays and under-reporting of mild cases.
+- Some lag features span a missing or removed week.
 - Excludes non-weather drivers such as vector-control campaigns, stagnant-water hotspots, urbanization, population density, and human mobility.
 - Low-incidence dry-zone districts have fewer High-risk weeks (Jaffna had `0` High-risk weeks in the 2025–2026 test set).
 - **Future improvements:** Add population-normalized incidence rates, MOH-division granularity, multi-week forecast horizons (2–4 weeks ahead), and live weekly Epidemiology Unit PDF verification.

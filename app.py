@@ -515,8 +515,10 @@ def main() -> None:
                     unsafe_allow_html=True,
                 )
 
+            m = next(m for m in bundle["all_metrics"] if m["model"] == MODEL_KEY_TO_NAME[model_key])
+            model_acc, model_auc = m["accuracy"], m["roc_auc"]
             st.progress(min(max(prob, 0.0), 1.0))
-            st.caption(f"Predicted by **{MODEL_KEY_TO_NAME[model_key]}** (`models/model.pkl`) • 84.9% test accuracy • 0.911 ROC-AUC")
+            st.caption(f"Predicted by **{MODEL_KEY_TO_NAME[model_key]}** (`models/model.pkl`) • {model_acc:.1%} test accuracy • {model_auc:.3f} ROC-AUC")
 
             st.pyplot(make_reasons_chart(bundle["feature_cols"], shap_vals, top_n=6))
             st.pyplot(make_past_year_chart(history, district, float(threshold_cases), ref_date, int(cases_now)))

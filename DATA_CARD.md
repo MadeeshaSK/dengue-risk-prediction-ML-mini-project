@@ -7,9 +7,9 @@
 - **Raw collected file:** `data/sri_lanka_dengue_weather.csv` (13,949 rows × 17 cols)
 - **Cleaned published file:** `data/sri_lanka_dengue_clean.csv` (13,774 rows × 17 cols)
 - **Geographic coverage:** All **25 administrative districts** of Sri Lanka
-- **Temporal coverage:** **2016-01-02 to 2026-09-13** (558 epidemiological weeks per district; 557 for Puttalam)
+- **Temporal coverage:** Cleaned file: **2016-01-02 to 2026-09-06** (551 weeks per district; 550 for Puttalam). Raw file: to 2026-09-13 (558; 557 for Puttalam)
 - **Unit of observation:** One row per `(district, week)` pair
-- **Missing values:** None (all 13,949 rows have complete 7-day weather coverage)
+- **Missing values:** None (all rows have complete 7-day weather coverage)
 - **Duplicate `(district, start_date)` rows:** 0
 - **Task:** Weekly district-level dengue outbreak risk prediction (binary classification: next week High vs Low risk)
 
@@ -62,13 +62,17 @@ No. This pipeline uses **structured programmatic data collection** — downloadi
 ---
 
 ## Known Limitations & Data Quality Issues
-1. **Upstream reporting anomalies in 2026:** Manual inspection of `denguedatahub` shows apparent column-shift errors in **2026 weeks 14, 24, and 37** (e.g., Colombo drops to 9–20 cases while Matale spikes to 139–889), and identical duplicated counts in **2026 weeks 25 and 26** (e.g., Colombo `1138` in both weeks). These raw anomalies are preserved here for transparency and handled explicitly in `src/preprocess.py`.
+1. **Upstream reporting anomalies in 2026:** Manual inspection of `denguedatahub` shows apparent column-shift errors in **2026 weeks 14, 24, and 37** (e.g., Colombo drops to 9–20 cases while Matale spikes to 139–889), and identical duplicated counts in **2026 weeks 25 and 26** (e.g., Colombo `1138` in both weeks). These anomalies remain in the raw file; `src/preprocess.py` removes the affected weeks (plus two duplicate weeks in December 2021) from the cleaned, published file.
 2. **Mislabeled `epi_year` at year boundary:** Rows from `2025-12-20` to `2025-12-26` carry `epi_year = 2026, epi_week = 53` in the source file. Use `start_date` / `year` for chronological ordering.
 3. **One missing district-week:** `Puttalam` has **557** rows instead of **558** (one missing week in the upstream case table).
 4. **Point-based weather:** Weather represents ERA5 reanalysis (~9–25 km grid) at each **district capital**, not population-weighted district averages. Microclimate differences inside large or mountainous districts (e.g., Ratnapura, Nuwara Eliya, Badulla) are not captured.
 5. **Under-reporting & reporting delays:** Official weekly dengue counts depend on healthcare reporting timeliness and may undercount mild/asymptomatic cases or reflect holiday delays.
 6. **Non-weather drivers excluded:** Factors such as vector-control campaigns, stagnant-water hotspots, population density, urbanization, and human mobility are not included.
 7. **License note:** When republishing this combined dataset (e.g., on Kaggle), credit both `thiyangt/denguedatahub` (GPL-3) / Sri Lanka Epidemiology Unit and Open-Meteo (CC BY 4.0).
+
+---
+
+8. **Lag windows:** because some weeks are missing or removed, a few lag features span more than four calendar weeks.
 
 ---
 
