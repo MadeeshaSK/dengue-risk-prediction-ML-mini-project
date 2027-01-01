@@ -27,6 +27,7 @@ REPORT_DIR = ROOT_DIR / "report"
 
 KAGGLE_URL = "https://www.kaggle.com/datasets/madeeshask/sri-lanka-weekly-dengue-cases-and-weather"
 GITHUB_URL = "https://github.com/MadeeshaSK/dengue-risk-prediction-ML-mini-project"
+LIVE_APP_URL = "https://dengue-risk-prediction-ml-mini-project.streamlit.app/"
 
 MODEL_OPTIONS = {
     "CatBoost (Best Model)": "cat",
@@ -566,6 +567,7 @@ def main() -> None:
             f"""
             - **Published Dataset (Kaggle):** [{KAGGLE_URL}]({KAGGLE_URL})
             - **GitHub Repository:** [{GITHUB_URL}]({GITHUB_URL})
+            - **Live Web App (Streamlit Cloud):** [{LIVE_APP_URL}]({LIVE_APP_URL})
             - **Coverage:** All **25 districts**, **13,774 cleaned weekly records**, **0 missing values** (`2016-01-02` to `2026-09-06`)
             - **Sources:**
               1. Weekly dengue cases from [`thiyangt/denguedatahub`](https://github.com/thiyangt/denguedatahub) (GPL-3), compiled from **Sri Lanka Ministry of Health — Epidemiology Unit** Weekly Epidemiological Reports.

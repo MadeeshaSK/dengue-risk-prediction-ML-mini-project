@@ -2,6 +2,7 @@
 
 **Project:** Dengue Risk Prediction for Sri Lankan Districts  
 **Published Dataset (Kaggle):** https://www.kaggle.com/datasets/madeeshask/sri-lanka-weekly-dengue-cases-and-weather  
+**Live Web App (Streamlit Cloud):** https://dengue-risk-prediction-ml-mini-project.streamlit.app/  
 **Repository:** https://github.com/MadeeshaSK/dengue-risk-prediction-ML-mini-project  
 
 ---

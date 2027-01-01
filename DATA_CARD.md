@@ -2,6 +2,8 @@
 
 ## Overview
 - **Published dataset (Kaggle):** https://www.kaggle.com/datasets/madeeshask/sri-lanka-weekly-dengue-cases-and-weather
+- **Live web app (Streamlit Cloud):** https://dengue-risk-prediction-ml-mini-project.streamlit.app/
+- **GitHub repository:** https://github.com/MadeeshaSK/dengue-risk-prediction-ML-mini-project
 - **Raw collected file:** `data/sri_lanka_dengue_weather.csv` (13,949 rows × 17 cols)
 - **Cleaned published file:** `data/sri_lanka_dengue_clean.csv` (13,774 rows × 17 cols)
 - **Geographic coverage:** All **25 administrative districts** of Sri Lanka
