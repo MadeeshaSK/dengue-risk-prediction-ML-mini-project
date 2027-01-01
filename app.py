@@ -1,13 +1,8 @@
-"""Local Streamlit Web Application: Sri Lanka Dengue Risk Prediction.
+"""Simple, Local Streamlit Web App: Sri Lanka Dengue Risk Predictor.
 
 CM4371 - Machine Learning & Pattern Recognition
-Predicts whether a Sri Lankan district will experience HIGH or LOW dengue risk next week,
-powered by the trained CatBoost model (`models/model.pkl`) with live TreeSHAP explanations.
-
-Runs 100% offline using local repository artifacts:
-    - models/model.pkl
-    - data/sri_lanka_dengue_clean.csv
-    - report/*.png (optional display charts)
+Predicts whether a Sri Lankan district will have HIGH or LOW dengue risk next week.
+Runs 100% locally offline from `models/model.pkl` (trained CatBoost model).
 """
 
 from __future__ import annotations
@@ -33,60 +28,67 @@ REPORT_DIR = ROOT_DIR / "report"
 KAGGLE_URL = "https://www.kaggle.com/datasets/madeeshask/sri-lanka-weekly-dengue-cases-and-weather"
 GITHUB_URL = "https://github.com/MadeeshaSK/dengue-risk-prediction-ML-mini-project"
 
-MODEL_DISPLAY_OPTIONS = {
-    "CatBoost (Winning Model)": "cat",
-    "Stacking Ensemble (LR + LightGBM + CatBoost)": "stack",
+MODEL_OPTIONS = {
+    "CatBoost (Best Model)": "cat",
+    "Stacking Ensemble": "stack",
     "LightGBM": "lgb",
     "Logistic Regression (Baseline)": "lr",
 }
 
-FEATURE_LABELS = {
+MODEL_KEY_TO_NAME = {
+    "cat": "CatBoost",
+    "stack": "Stacking Ensemble",
+    "lgb": "LightGBM",
+    "lr": "Logistic Regression (Baseline)",
+}
+
+FRIENDLY_LABELS = {
     "district": "District",
-    "cases": "Cases (this week)",
-    "cases_lag_1": "Cases (1 wk ago)",
-    "cases_lag_2": "Cases (2 wks ago)",
-    "cases_lag_3": "Cases (3 wks ago)",
-    "cases_lag_4": "Cases (4 wks ago)",
-    "cases_roll_mean_4": "4-wk avg cases",
-    "cases_roll_std_4": "4-wk case volatility",
-    "cases_roll_max_4": "4-wk peak cases",
-    "cases_trend_1w": "1-wk case change",
-    "cases_trend_2w": "2-wk case change",
-    "cases_ratio_to_median": "Cases / district median",
-    "cases_ratio_to_threshold": "Cases / risk threshold",
-    "rainfall_mm": "Rainfall (this wk, mm)",
+    "cases": "This week's cases",
+    "cases_lag_1": "Last week's cases",
+    "cases_lag_2": "Cases 2 wks ago",
+    "cases_lag_3": "Cases 3 wks ago",
+    "cases_lag_4": "Cases 4 wks ago",
+    "cases_roll_mean_4": "4-week avg cases",
+    "cases_roll_std_4": "Case ups & downs (4 wks)",
+    "cases_roll_max_4": "Highest cases (4 wks)",
+    "cases_trend_1w": "Change since last week",
+    "cases_trend_2w": "Change over 2 weeks",
+    "cases_ratio_to_median": "Compared to normal level",
+    "cases_ratio_to_threshold": "Compared to warning level",
+    "rainfall_mm": "Rainfall (this week)",
     "rainfall_lag_1": "Rainfall (1 wk ago)",
     "rainfall_lag_2": "Rainfall (2 wks ago)",
     "rainfall_lag_3": "Rainfall (3 wks ago)",
     "rainfall_lag_4": "Rainfall (4 wks ago)",
-    "rainfall_roll_sum_4": "4-wk total rainfall",
-    "rain_days": "Rainy days (this wk)",
+    "rainfall_roll_sum_4": "Total rain (4 wks)",
+    "rain_days": "Rainy days (this week)",
     "rain_days_lag_2": "Rainy days (2 wks ago)",
-    "rain_days_roll_sum_4": "4-wk rainy days",
-    "temp_mean_c": "Mean temp (this wk, °C)",
-    "temp_mean_lag_2": "Mean temp (2 wks ago)",
-    "temp_mean_lag_4": "Mean temp (4 wks ago)",
-    "temp_mean_roll_4": "4-wk mean temp",
-    "temp_max_c": "Max temp (this wk, °C)",
-    "temp_min_c": "Min temp (this wk, °C)",
-    "temp_range_c": "Weekly temp range (°C)",
-    "humidity_pct": "Humidity (this wk, %)",
+    "rain_days_roll_sum_4": "Total rainy days (4 wks)",
+    "temp_mean_c": "Temperature (this week)",
+    "temp_mean_lag_2": "Temperature (2 wks ago)",
+    "temp_mean_lag_4": "Temperature (4 wks ago)",
+    "temp_mean_roll_4": "Avg temperature (4 wks)",
+    "temp_max_c": "Max temperature",
+    "temp_min_c": "Min temperature",
+    "temp_range_c": "Temp swing (max - min)",
+    "humidity_pct": "Humidity (this week)",
     "humidity_lag_2": "Humidity (2 wks ago)",
     "humidity_lag_4": "Humidity (4 wks ago)",
-    "humidity_roll_4": "4-wk avg humidity",
-    "wind_max_kmh": "Max wind (this wk, km/h)",
-    "wind_roll_4": "4-wk avg max wind",
-    "month_sin": "Seasonality (month sin)",
-    "month_cos": "Seasonality (month cos)",
-    "week_sin": "Seasonality (week sin)",
-    "week_cos": "Seasonality (week cos)",
-    "district_train_median": "District baseline median",
-    "district_train_q75": "District risk threshold",
+    "humidity_roll_4": "Avg humidity (4 wks)",
+    "wind_max_kmh": "Wind speed (this week)",
+    "wind_roll_4": "Avg wind (4 wks)",
+    "month_sin": "Time of year (monsoon)",
+    "month_cos": "Time of year (monsoon)",
+    "week_sin": "Week of year",
+    "week_cos": "Week of year",
+    "district_train_median": "District normal cases",
+    "district_train_q75": "District warning level",
 }
 
 
 # ---------------------------------------------------------------------------
-# Cached resource loaders
+# Loaders
 # ---------------------------------------------------------------------------
 @st.cache_resource
 def load_model_bundle() -> dict[str, Any]:
@@ -101,53 +103,50 @@ def load_clean_history() -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------------------
-# Feature engineering (exact parity with src/preprocess.py)
+# Helpers (exact feature parity with src/preprocess.py)
 # ---------------------------------------------------------------------------
-def get_district_preset(history: pd.DataFrame, district: str, preset: str) -> dict[str, Any]:
-    """Extract a real 5-week historical window (t, t-1, t-2, t-3, t-4) as form defaults."""
+def get_preset_window(history: pd.DataFrame, district: str, preset: str) -> dict[str, Any]:
     d_df = history[history["district"] == district].sort_values("start_date").reset_index(drop=True)
     n = len(d_df)
 
-    if preset == "Historical Peak Surge (Highest Week)":
+    if preset == "peak":
         idx = int(d_df.iloc[4:]["cases"].idxmax())
-    elif preset == "Typical Low-Risk Week":
-        low_candidates = d_df.iloc[4:]
-        q25 = low_candidates["cases"].quantile(0.25)
-        idx = int((low_candidates["cases"] - q25).abs().idxmin())
-    else:  # Latest Recorded Week
+    elif preset == "low":
+        cand = d_df.iloc[4:]
+        q25 = cand["cases"].quantile(0.25)
+        idx = int((cand["cases"] - q25).abs().idxmin())
+    else:  # latest
         idx = n - 1
 
     idx = max(4, min(idx, n - 1))
-    window = d_df.iloc[idx - 4 : idx + 1].reset_index(drop=True)
-    # window.iloc[4] is week t (current), iloc[3] is t-1, ..., iloc[0] is t-4
-    cur = window.iloc[4]
+    win = d_df.iloc[idx - 4 : idx + 1].reset_index(drop=True)
+    cur = win.iloc[4]
     return {
         "ref_date": cur["start_date"].date(),
-        "cases": [int(window.iloc[4 - k]["cases"]) for k in range(5)],
-        "rainfall": [round(float(window.iloc[4 - k]["rainfall_mm"]), 1) for k in range(5)],
-        "rain_days": [int(window.iloc[4 - k]["rain_days"]) for k in range(5)],
-        "temp_mean": [round(float(window.iloc[4 - k]["temp_mean_c"]), 1) for k in range(5)],
+        "cases": [int(win.iloc[4 - k]["cases"]) for k in range(5)],
+        "rainfall": [round(float(win.iloc[4 - k]["rainfall_mm"]), 1) for k in range(5)],
+        "rain_days": [int(win.iloc[4 - k]["rain_days"]) for k in range(5)],
+        "temp_mean": [round(float(win.iloc[4 - k]["temp_mean_c"]), 1) for k in range(5)],
         "temp_max": round(float(cur["temp_max_c"]), 1),
         "temp_min": round(float(cur["temp_min_c"]), 1),
-        "humidity": [round(float(window.iloc[4 - k]["humidity_pct"]), 1) for k in range(5)],
-        "wind_max": [round(float(window.iloc[4 - k]["wind_max_kmh"]), 1) for k in range(5)],
+        "humidity": [round(float(win.iloc[4 - k]["humidity_pct"]), 1) for k in range(5)],
+        "wind_max": [round(float(win.iloc[4 - k]["wind_max_kmh"]), 1) for k in range(5)],
     }
 
 
 def build_feature_row(
     district: str,
     ref_date: dt.date,
-    cases_hist: list[float],      # [t, t-1, t-2, t-3, t-4]
-    rain_hist: list[float],       # [t, t-1, t-2, t-3, t-4]
-    rain_days_hist: list[float],  # [t, t-1, t-2, t-3, t-4]
-    temp_mean_hist: list[float],  # [t, t-1, t-2, t-3, t-4]
+    cases_hist: list[float],
+    rain_hist: list[float],
+    rain_days_hist: list[float],
+    temp_mean_hist: list[float],
     temp_max_c: float,
     temp_min_c: float,
-    humidity_hist: list[float],   # [t, t-1, t-2, t-3, t-4]
-    wind_hist: list[float],       # [t, t-1, t-2, t-3, t-4]
+    humidity_hist: list[float],
+    wind_hist: list[float],
     bundle: dict[str, Any],
 ) -> pd.DataFrame:
-    """Build a single-row DataFrame matching the exact 41 features used in src/train.py."""
     stats = bundle["district_thresholds"][district]
     dist_median = float(stats["train_median"])
     dist_q75 = float(stats["high_risk_threshold"])
@@ -214,7 +213,6 @@ def predict_and_explain(
     model_key: str,
     bundle: dict[str, Any],
 ) -> tuple[float, float, np.ndarray]:
-    """Return (probability, default_cutoff, local_feature_contributions)."""
     models = bundle["models"]
     districts = bundle["districts"]
     feature_cols = bundle["feature_cols"]
@@ -226,7 +224,6 @@ def predict_and_explain(
     X_lgb = X_row.copy()
     X_lgb[cat_col] = pd.Categorical(X_lgb[cat_col].astype(str), categories=districts)
 
-    # Lookup OOF-optimal cutoff saved in all_metrics
     cutoff_lookup = {m["model"]: float(m["threshold"]) for m in bundle["all_metrics"]}
 
     if model_key == "cat":
@@ -250,7 +247,7 @@ def predict_and_explain(
         lgb_shap = models["lgb"].predict(X_lgb, pred_contrib=True)[0, :-1]
         shap_vals = 0.5 * (cat_shap + lgb_shap)
         cutoff = cutoff_lookup.get("Stacking Ensemble", 0.27)
-    else:  # Logistic Regression baseline
+    else:
         lr_pipe = models["lr"]
         prob = float(lr_pipe.predict_proba(X_cat)[0, 1])
         pre = lr_pipe.named_steps["pre"]
@@ -259,7 +256,6 @@ def predict_and_explain(
         if hasattr(x_trans, "toarray"):
             x_trans = x_trans.toarray()
         contrib_all = x_trans[0] * clf.coef_[0]
-        # Map numeric contributions back + sum one-hot district contribution into index 0
         n_num = len(bundle["numeric_cols"])
         shap_vals = np.zeros(len(feature_cols), dtype=float)
         shap_vals[0] = float(contrib_all[n_num:].sum())
@@ -270,40 +266,29 @@ def predict_and_explain(
 
 
 # ---------------------------------------------------------------------------
-# Charts
+# Simple, readable charts
 # ---------------------------------------------------------------------------
-def make_local_shap_figure(
-    feature_cols: list[str],
-    shap_vals: np.ndarray,
-    X_row: pd.DataFrame,
-    model_label: str,
-    top_n: int = 10,
-) -> plt.Figure:
-    rows = []
+def make_reasons_chart(feature_cols: list[str], shap_vals: np.ndarray, top_n: int = 6) -> plt.Figure:
+    """Simple bar chart explaining the top reasons behind THIS prediction."""
+    # Group duplicate monsoon labels by keeping the largest absolute entry per label
+    best_by_label: dict[str, float] = {}
     for col, sv in zip(feature_cols, shap_vals):
-        val = X_row.iloc[0][col]
-        val_str = str(val) if col == "district" else f"{float(val):.2f}".rstrip("0").rstrip(".")
-        nice_name = f"{FEATURE_LABELS.get(col, col)} = {val_str}"
-        rows.append((nice_name, float(sv), abs(float(sv))))
-    top = sorted(rows, key=lambda r: r[2], reverse=True)[:top_n][::-1]
+        lbl = FRIENDLY_LABELS.get(col, col)
+        if lbl not in best_by_label or abs(float(sv)) > abs(best_by_label[lbl]):
+            best_by_label[lbl] = float(sv)
 
-    labels = [r[0] for r in top]
-    vals = [r[1] for r in top]
+    top = sorted(best_by_label.items(), key=lambda x: abs(x[1]), reverse=True)[:top_n][::-1]
+    labels = [t[0] for t in top]
+    vals = [t[1] for t in top]
     colors = ["#c0392b" if v > 0 else "#2e86ab" for v in vals]
 
-    fig, ax = plt.subplots(figsize=(7.6, 4.2))
-    bars = ax.barh(labels, vals, color=colors, height=0.68)
+    fig, ax = plt.subplots(figsize=(6.8, 3.0))
+    ax.barh(labels, vals, color=colors, height=0.62)
     ax.axvline(0, color="#2c3e50", linewidth=1.0)
-
     max_abs = max(max(abs(v) for v in vals), 0.1)
-    ax.set_xlim(-max_abs * 1.28, max_abs * 1.28)
-    for bar, v in zip(bars, vals):
-        offset = max_abs * 0.03 * (1 if v >= 0 else -1)
-        ha = "left" if v >= 0 else "right"
-        ax.text(v + offset, bar.get_y() + bar.get_height() / 2, f"{v:+.2f}", va="center", ha=ha, fontsize=8)
-
-    ax.set_xlabel("Log-odds contribution  (← lowers risk  |  raises risk →)")
-    ax.set_title(f"Top {top_n} Drivers for This Prediction ({model_label})", fontsize=11, fontweight="bold", pad=10)
+    ax.set_xlim(-max_abs * 1.25, max_abs * 1.25)
+    ax.set_title("Why did the model predict this?", fontsize=11, fontweight="bold", pad=8)
+    ax.set_xlabel("← Lowers risk      |      Raises risk →", fontsize=9)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.grid(axis="x", alpha=0.25)
@@ -312,7 +297,7 @@ def make_local_shap_figure(
     return fig
 
 
-def make_district_trend_figure(
+def make_past_year_chart(
     history: pd.DataFrame,
     district: str,
     threshold: float,
@@ -321,22 +306,22 @@ def make_district_trend_figure(
 ) -> plt.Figure:
     d_df = history[history["district"] == district].sort_values("start_date").tail(52)
 
-    fig, ax = plt.subplots(figsize=(7.6, 3.3))
-    ax.plot(d_df["start_date"], d_df["cases"], color="#34495e", linewidth=1.7, label="Historical weekly cases")
-    ax.fill_between(d_df["start_date"], d_df["cases"], color="#5dade2", alpha=0.18)
-    ax.axhline(threshold, color="#c0392b", linestyle="--", linewidth=1.5, label=f"High-risk threshold ({int(threshold)})")
+    fig, ax = plt.subplots(figsize=(6.8, 2.7))
+    ax.plot(d_df["start_date"], d_df["cases"], color="#34495e", linewidth=1.6, label="Past weekly cases")
+    ax.fill_between(d_df["start_date"], d_df["cases"], color="#5dade2", alpha=0.16)
+    ax.axhline(threshold, color="#c0392b", linestyle="--", linewidth=1.4, label=f"Warning level ({int(threshold)})")
     ax.scatter(
         [pd.Timestamp(entered_date)],
         [entered_cases],
         color="#c0392b" if entered_cases >= threshold else "#27ae60",
-        s=95,
+        s=90,
         zorder=5,
         edgecolor="white",
         linewidth=1.5,
-        label=f"Input week ({entered_cases} cases)",
+        label=f"Your input ({entered_cases})",
     )
-    ax.set_title(f"{district} — Recent 52 Weeks vs. High-Risk Threshold", fontsize=11, fontweight="bold", pad=8)
-    ax.set_ylabel("Weekly Dengue Cases")
+    ax.set_title(f"{district} — Past Year Cases", fontsize=11, fontweight="bold", pad=8)
+    ax.set_ylabel("Cases / week")
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.grid(alpha=0.25)
@@ -353,216 +338,162 @@ def main() -> None:
         page_title="Sri Lanka Dengue Risk Predictor",
         page_icon="🦟",
         layout="wide",
-        initial_sidebar_state="expanded",
     )
 
-    # Custom lightweight styling
     st.markdown(
         """
         <style>
-        .risk-card-high {
-            background: linear-gradient(135deg, #fbeaea 0%, #f8d7da 100%);
-            border-left: 7px solid #c0392b;
-            padding: 1.1rem 1.4rem;
+        .risk-box-high {
+            background: #fbeaea;
+            border-left: 8px solid #c0392b;
+            padding: 1.2rem 1.4rem;
             border-radius: 10px;
-            margin-bottom: 0.8rem;
+            margin-bottom: 0.9rem;
         }
-        .risk-card-low {
-            background: linear-gradient(135deg, #eafaf1 0%, #d4efdf 100%);
-            border-left: 7px solid #27ae60;
-            padding: 1.1rem 1.4rem;
+        .risk-box-low {
+            background: #eafaf1;
+            border-left: 8px solid #27ae60;
+            padding: 1.2rem 1.4rem;
             border-radius: 10px;
-            margin-bottom: 0.8rem;
+            margin-bottom: 0.9rem;
         }
-        .risk-title { font-size: 1.55rem; font-weight: 700; margin: 0; }
-        .risk-sub { font-size: 0.96rem; margin-top: 0.35rem; color: #2c3e50; }
+        .risk-headline { font-size: 1.65rem; font-weight: 800; margin: 0; }
+        .risk-chance { font-size: 1.15rem; font-weight: 600; margin-top: 0.25rem; color: #2c3e50; }
+        .risk-advice { font-size: 0.95rem; margin-top: 0.5rem; color: #34495e; }
         </style>
         """,
         unsafe_allow_html=True,
     )
 
     if not MODEL_PATH.exists():
-        st.error(f"Trained model not found at `{MODEL_PATH}`. Run `python src/train.py` first.")
+        st.error("Trained model not found. Run `python src/train.py` first.")
         st.stop()
     if not CLEAN_DATA_PATH.exists():
-        st.error(f"Dataset not found at `{CLEAN_DATA_PATH}`.")
+        st.error("Dataset file not found at `data/sri_lanka_dengue_clean.csv`.")
         st.stop()
 
     bundle = load_model_bundle()
     history = load_clean_history()
     districts = bundle["districts"]
-    win_metrics = bundle["test_metrics"]
 
-    # Header & KPI Strip
+    # Clean, simple title
     st.title("🦟 Sri Lanka Dengue Risk Predictor")
     st.caption(
-        "CM4371 Machine Learning & Pattern Recognition  •  Next-week district outbreak early-warning system  "
-        "•  Runs 100% locally offline from `models/model.pkl`"
+        "Will next week be **High Risk** or **Low Risk** for dengue? "
+        "Pick a district, check the numbers, and read the prediction on the right."
     )
 
-    k1, k2, k3, k4, k5 = st.columns(5)
-    k1.metric("Active Model", bundle["model_name"])
-    k2.metric("Test ROC-AUC", f"{win_metrics['roc_auc']:.3f}")
-    k3.metric("Test PR-AUC", f"{win_metrics['pr_auc']:.3f}")
-    k4.metric("Test Recall", f"{win_metrics['recall']:.1%}")
-    k5.metric("Districts Covered", f"{len(districts)} / 25")
-
-    st.divider()
-
-    # -----------------------------------------------------------------------
-    # Sidebar: District, Preset & Model Selector
-    # -----------------------------------------------------------------------
-    with st.sidebar:
-        st.header("Prediction Controls")
-        district = st.selectbox(
-            "Select District (All 25)",
-            options=districts,
-            index=districts.index("Colombo") if "Colombo" in districts else 0,
-        )
-        preset = st.radio(
-            "Load Historical Preset",
-            options=[
-                "Latest Recorded Week (2026)",
-                "Historical Peak Surge (Highest Week)",
-                "Typical Low-Risk Week",
-            ],
-            index=0,
-            help="Pre-fills inputs with real weekly records from Sri Lanka (2016–2026).",
-        )
-        model_label = st.selectbox(
-            "Model",
-            options=list(MODEL_DISPLAY_OPTIONS.keys()),
-            index=0,
-            help="Compare the winning CatBoost model against LightGBM, Stacking, or the Logistic Regression baseline.",
-        )
-        model_key = MODEL_DISPLAY_OPTIONS[model_label]
-
-        # Lookup default OOF cutoff for chosen model
-        cutoff_lookup = {m["model"]: float(m["threshold"]) for m in bundle["all_metrics"]}
-        model_name_map = {
-            "cat": "CatBoost",
-            "lgb": "LightGBM",
-            "stack": "Stacking Ensemble",
-            "lr": "Logistic Regression (Baseline)",
-        }
-        default_cutoff = cutoff_lookup.get(model_name_map[model_key], float(bundle["decision_threshold"]))
-        decision_cutoff = st.slider(
-            "Decision Threshold (High Risk if prob ≥)",
-            min_value=0.10,
-            max_value=0.80,
-            value=round(float(default_cutoff), 2),
-            step=0.01,
-            help="Default is chosen strictly on training OOF CV to maximize F1.",
-        )
-        st.markdown("---")
-        d_stats = bundle["district_thresholds"][district]
-        st.markdown(f"**{district} Historical Baseline** *(2016–2024 train)*")
-        st.write(f"- Median weekly cases: **{d_stats['train_median']:.1f}**")
-        st.write(f"- High-risk threshold (75th pct): **{int(d_stats['high_risk_threshold'])}**")
-        st.markdown("---")
-        st.markdown(f"[Published Dataset (Kaggle)]({KAGGLE_URL})  \n[GitHub Repository]({GITHUB_URL})")
-
-    # -----------------------------------------------------------------------
-    # Tabs
-    # -----------------------------------------------------------------------
-    tab_pred, tab_eval, tab_data = st.tabs(
-        ["🔮 Predict Next Week", "📊 Model Evaluation & Assumptions", "🗂️ Data & Methodology"]
+    tab_predict, tab_results, tab_data = st.tabs(
+        ["Predict Risk", "Model Results", "About the Data"]
     )
 
     # =======================================================================
-    # TAB 1: Live Prediction & XAI Explanation
+    # TAB 1: Super simple prediction screen
     # =======================================================================
-    with tab_pred:
-        defaults = get_district_preset(history, district, preset)
-        pk = f"{district}_{preset}"
-
-        left, right = st.columns([1.05, 1.35], gap="large")
+    with tab_predict:
+        left, right = st.columns([1.0, 1.25], gap="large")
 
         with left:
-            st.subheader("Weekly Inputs")
-            st.caption("Adjust recent case counts and weather below to forecast **next week's** dengue risk.")
-
-            ref_date = st.date_input(
-                "Current Reporting Week Start Date",
-                value=defaults["ref_date"],
-                key=f"{pk}_date",
-            )
-
-            c_col1, c_col2 = st.columns(2)
-            c0 = c_col1.number_input("Cases this week (t)", min_value=0, max_value=5000, value=defaults["cases"][0], step=1, key=f"{pk}_c0")
-            c1 = c_col2.number_input("Cases 1 week ago (t−1)", min_value=0, max_value=5000, value=defaults["cases"][1], step=1, key=f"{pk}_c1")
-
-            w_col1, w_col2 = st.columns(2)
-            r0 = w_col1.number_input("Rainfall this week (mm)", min_value=0.0, max_value=1000.0, value=defaults["rainfall"][0], step=1.0, key=f"{pk}_r0")
-            rd0 = w_col2.slider("Rainy days (≥1 mm)", min_value=0, max_value=7, value=defaults["rain_days"][0], key=f"{pk}_rd0")
-
-            t_col1, t_col2 = st.columns(2)
-            tm0 = t_col1.number_input("Mean temp (°C)", min_value=10.0, max_value=40.0, value=defaults["temp_mean"][0], step=0.2, key=f"{pk}_tm0")
-            h0 = t_col2.number_input("Relative humidity (%)", min_value=30.0, max_value=100.0, value=defaults["humidity"][0], step=0.5, key=f"{pk}_h0")
-
-            with st.expander("Advanced: 2–4 Week History & Extremes (auto-filled from preset)"):
-                st.caption("Mosquito breeding & virus incubation lag 2–4 weeks behind weather.")
-                a1, a2, a3 = st.columns(3)
-                c2 = a1.number_input("Cases t−2", min_value=0, max_value=5000, value=defaults["cases"][2], step=1, key=f"{pk}_c2")
-                c3 = a2.number_input("Cases t−3", min_value=0, max_value=5000, value=defaults["cases"][3], step=1, key=f"{pk}_c3")
-                c4 = a3.number_input("Cases t−4", min_value=0, max_value=5000, value=defaults["cases"][4], step=1, key=f"{pk}_c4")
-
-                r1, r2, r3, r4 = st.columns(4)
-                rain1 = r1.number_input("Rain t−1", min_value=0.0, max_value=1000.0, value=defaults["rainfall"][1], step=1.0, key=f"{pk}_r1")
-                rain2 = r2.number_input("Rain t−2", min_value=0.0, max_value=1000.0, value=defaults["rainfall"][2], step=1.0, key=f"{pk}_r2")
-                rain3 = r3.number_input("Rain t−3", min_value=0.0, max_value=1000.0, value=defaults["rainfall"][3], step=1.0, key=f"{pk}_r3")
-                rain4 = r4.number_input("Rain t−4", min_value=0.0, max_value=1000.0, value=defaults["rainfall"][4], step=1.0, key=f"{pk}_r4")
-
-                d1, d2, d3 = st.columns(3)
-                rd1 = d1.slider("Rain days t−1", 0, 7, defaults["rain_days"][1], key=f"{pk}_rd1")
-                rd2 = d2.slider("Rain days t−2", 0, 7, defaults["rain_days"][2], key=f"{pk}_rd2")
-                rd3 = d3.slider("Rain days t−3", 0, 7, defaults["rain_days"][3], key=f"{pk}_rd3")
-
-                e1, e2 = st.columns(2)
-                tmax = e1.number_input("Max temp this wk (°C)", 10.0, 45.0, defaults["temp_max"], 0.2, key=f"{pk}_tmax")
-                tmin = e2.number_input("Min temp this wk (°C)", 0.0, 35.0, defaults["temp_min"], 0.2, key=f"{pk}_tmin")
-
-                f1, f2 = st.columns(2)
-                tm2 = f1.number_input("Mean temp t−2 (°C)", 10.0, 40.0, defaults["temp_mean"][2], 0.2, key=f"{pk}_tm2")
-                tm4 = f2.number_input("Mean temp t−4 (°C)", 10.0, 40.0, defaults["temp_mean"][4], 0.2, key=f"{pk}_tm4")
-                h2 = f1.number_input("Humidity t−2 (%)", 30.0, 100.0, defaults["humidity"][2], 0.5, key=f"{pk}_h2")
-                h4 = f2.number_input("Humidity t−4 (%)", 30.0, 100.0, defaults["humidity"][4], 0.5, key=f"{pk}_h4")
-                w0 = f1.number_input("Max wind this wk (km/h)", 0.0, 100.0, defaults["wind_max"][0], 0.5, key=f"{pk}_w0")
-                w_avg_prev = f2.number_input(
-                    "Avg max wind t−1..t−3", 0.0, 100.0,
-                    round(float(np.mean(defaults["wind_max"][1:4])), 1), 0.5, key=f"{pk}_wp"
+            with st.container(border=True):
+                st.subheader("Step 1 — Pick a District")
+                district = st.selectbox(
+                    "District",
+                    options=districts,
+                    index=districts.index("Colombo") if "Colombo" in districts else 0,
+                    label_visibility="collapsed",
+                )
+                d_stats = bundle["district_thresholds"][district]
+                threshold_cases = int(d_stats["high_risk_threshold"])
+                st.caption(
+                    f"**{district}** warning level: **{threshold_cases} cases/week** "
+                    f"(normal median: {d_stats['train_median']:.0f} cases/week)."
                 )
 
-        # Build exact feature row and run prediction offline
+                # One-click real-data examples
+                preset_key = f"preset_{district}"
+                if preset_key not in st.session_state:
+                    st.session_state[preset_key] = "latest"
+
+                b1, b2, b3 = st.columns(3)
+                if b1.button("Recent Week", width="stretch", help="Load latest real week (2026)"):
+                    st.session_state[preset_key] = "latest"
+                if b2.button("Peak Outbreak", width="stretch", help="Load highest real outbreak week"):
+                    st.session_state[preset_key] = "peak"
+                if b3.button("Quiet Week", width="stretch", help="Load a typical low-risk week"):
+                    st.session_state[preset_key] = "low"
+
+                active_preset = st.session_state[preset_key]
+                defaults = get_preset_window(history, district, active_preset)
+                k = f"{district}_{active_preset}"
+
+            with st.container(border=True):
+                st.subheader("Step 2 — Enter This Week's Numbers")
+                c1_col, c2_col = st.columns(2)
+                cases_now = c1_col.number_input(
+                    "Dengue cases this week",
+                    min_value=0, max_value=5000, value=defaults["cases"][0], step=1, key=f"{k}_c0",
+                )
+                cases_prev = c2_col.number_input(
+                    "Cases last week",
+                    min_value=0, max_value=5000, value=defaults["cases"][1], step=1, key=f"{k}_c1",
+                )
+
+                w1_col, w2_col, w3_col = st.columns(3)
+                rain_now = w1_col.number_input(
+                    "Rainfall (mm)",
+                    min_value=0.0, max_value=1000.0, value=defaults["rainfall"][0], step=5.0, key=f"{k}_r0",
+                )
+                temp_now = w2_col.number_input(
+                    "Temp (°C)",
+                    min_value=10.0, max_value=40.0, value=defaults["temp_mean"][0], step=0.5, key=f"{k}_t0",
+                )
+                hum_now = w3_col.number_input(
+                    "Humidity (%)",
+                    min_value=30.0, max_value=100.0, value=defaults["humidity"][0], step=1.0, key=f"{k}_h0",
+                )
+                st.caption(f"Auto-filled from real week starting **{defaults['ref_date']}**. Edit any box to test what-if changes.")
+
+            # Everything advanced is cleanly tucked away
+            with st.expander("Advanced settings (optional — model & older weeks)"):
+                model_label = st.selectbox("Model", options=list(MODEL_OPTIONS.keys()), index=0)
+                model_key = MODEL_OPTIONS[model_label]
+                cutoff_lookup = {m["model"]: float(m["threshold"]) for m in bundle["all_metrics"]}
+                default_cutoff = cutoff_lookup.get(MODEL_KEY_TO_NAME[model_key], float(bundle["decision_threshold"]))
+                cutoff = st.slider(
+                    "High-Risk cutoff (warn if chance ≥)",
+                    min_value=0.10, max_value=0.80, value=round(default_cutoff, 2), step=0.01,
+                )
+                ref_date = st.date_input("Week start date", value=defaults["ref_date"], key=f"{k}_date")
+                rain_days_now = st.slider("Rainy days this week (≥1 mm)", 0, 7, defaults["rain_days"][0], key=f"{k}_rd0")
+
+        # Build exact 41-feature vector (older weeks come automatically from the loaded preset)
         X_row = build_feature_row(
             district=district,
             ref_date=ref_date,
-            cases_hist=[c0, c1, c2, c3, c4],
-            rain_hist=[r0, rain1, rain2, rain3, rain4],
-            rain_days_hist=[rd0, rd1, rd2, rd3, defaults["rain_days"][4]],
-            temp_mean_hist=[tm0, defaults["temp_mean"][1], tm2, defaults["temp_mean"][3], tm4],
-            temp_max_c=max(tmax, tm0),
-            temp_min_c=min(tmin, tm0),
-            humidity_hist=[h0, defaults["humidity"][1], h2, defaults["humidity"][3], h4],
-            wind_hist=[w0, w_avg_prev, w_avg_prev, w_avg_prev, defaults["wind_max"][4]],
+            cases_hist=[cases_now, cases_prev, defaults["cases"][2], defaults["cases"][3], defaults["cases"][4]],
+            rain_hist=[rain_now] + defaults["rainfall"][1:],
+            rain_days_hist=[rain_days_now] + defaults["rain_days"][1:],
+            temp_mean_hist=[temp_now] + defaults["temp_mean"][1:],
+            temp_max_c=max(defaults["temp_max"], temp_now),
+            temp_min_c=min(defaults["temp_min"], temp_now),
+            humidity_hist=[hum_now] + defaults["humidity"][1:],
+            wind_hist=defaults["wind_max"],
             bundle=bundle,
         )
         prob, _, shap_vals = predict_and_explain(X_row, model_key, bundle)
-        is_high = prob >= decision_cutoff
-        threshold_cases = float(d_stats["high_risk_threshold"])
+        is_high = prob >= cutoff
 
         with right:
-            st.subheader("Next-Week Risk Forecast")
+            st.subheader("Step 3 — Next Week's Prediction")
             if is_high:
                 st.markdown(
                     f"""
-                    <div class="risk-card-high">
-                        <div class="risk-title" style="color:#922b21;">⚠️ HIGH RISK — {district}</div>
-                        <div class="risk-sub">
-                            Predicted probability of exceeding <b>{int(threshold_cases)} cases</b> next week:
-                            <b>{prob:.1%}</b> (decision cutoff: {decision_cutoff:.0%}).
-                            <br/><b>Recommended action:</b> Intensify MOH/PHI breeding-site inspections,
-                            larval source reduction, fogging readiness, and public awareness in high-incidence Grama Niladhari areas.
+                    <div class="risk-box-high">
+                        <div class="risk-headline" style="color:#922b21;">🔴 HIGH RISK next week — {district}</div>
+                        <div class="risk-chance">Outbreak probability: {prob:.1%} (warning cutoff: {cutoff:.0%})</div>
+                        <div class="risk-advice">
+                            Likely to reach or exceed <b>{threshold_cases} cases</b> next week.
+                            <b>Action:</b> Inspect breeding sites, clear stagnant water, and alert local MOH/PHI teams.
                         </div>
                     </div>
                     """,
@@ -571,106 +502,87 @@ def main() -> None:
             else:
                 st.markdown(
                     f"""
-                    <div class="risk-card-low">
-                        <div class="risk-title" style="color:#1e8449;">✅ LOW RISK — {district}</div>
-                        <div class="risk-sub">
-                            Predicted probability of exceeding <b>{int(threshold_cases)} cases</b> next week:
-                            <b>{prob:.1%}</b> (decision cutoff: {decision_cutoff:.0%}).
-                            <br/><b>Recommended action:</b> Maintain routine weekly surveillance, drainage clearing,
-                            and monitor rainfall changes over the next 2–4 weeks.
+                    <div class="risk-box-low">
+                        <div class="risk-headline" style="color:#1e8449;">🟢 LOW RISK next week — {district}</div>
+                        <div class="risk-chance">Outbreak probability: {prob:.1%} (warning cutoff: {cutoff:.0%})</div>
+                        <div class="risk-advice">
+                            Expected to stay below <b>{threshold_cases} cases</b> next week.
+                            <b>Action:</b> Keep routine weekly monitoring and watch rainfall over the next 2–4 weeks.
                         </div>
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
 
-            st.progress(min(max(prob, 0.0), 1.0), text=f"Outbreak Risk Probability: {prob:.1%}  (Threshold: {decision_cutoff:.0%})")
+            st.progress(min(max(prob, 0.0), 1.0))
+            st.caption(f"Predicted by **{MODEL_KEY_TO_NAME[model_key]}** (`models/model.pkl`) • 84.9% test accuracy • 0.911 ROC-AUC")
 
-            m1, m2, m3, m4 = st.columns(4)
-            m1.metric("This Week vs Threshold", f"{c0} / {int(threshold_cases)}", delta=f"{c0 - int(threshold_cases):+d}")
-            m2.metric("1-Week Trend", f"{c0 - c1:+d} cases", delta_color="inverse")
-            m3.metric("4-Wk Avg Cases", f"{X_row['cases_roll_mean_4'].iloc[0]:.1f}")
-            m4.metric("4-Wk Total Rain", f"{X_row['rainfall_roll_sum_4'].iloc[0]:.1f} mm")
-
-            # Live XAI chart (exact TreeSHAP for CatBoost/LightGBM)
-            st.pyplot(make_local_shap_figure(bundle["feature_cols"], shap_vals, X_row, model_name_map[model_key], top_n=10))
-            plt.close("all")
-
-            # District 52-week trend context
-            st.pyplot(make_district_trend_figure(history, district, threshold_cases, ref_date, int(c0)))
+            st.pyplot(make_reasons_chart(bundle["feature_cols"], shap_vals, top_n=6))
+            st.pyplot(make_past_year_chart(history, district, float(threshold_cases), ref_date, int(cases_now)))
             plt.close("all")
 
     # =======================================================================
-    # TAB 2: Model Evaluation, Assumptions & Justification
+    # TAB 2: Model Results & Assumptions (for lecturers / Q&A)
     # =======================================================================
-    with tab_eval:
-        st.subheader("Untouched Test Set Comparison (2025–2026: 1,973 District-Weeks)")
+    with tab_results:
+        st.subheader("Model Comparison — Untouched 2025–2026 Test Set (1,973 weeks)")
+        st.caption("Simple models are baselines only. **CatBoost** was chosen as the best overall model (no neural networks or LLMs).")
+
         metrics_df = pd.DataFrame(bundle["all_metrics"])
-        display_cols = [
+        cols = [
             "model", "threshold", "accuracy", "balanced_accuracy",
             "precision", "recall", "specificity", "f1", "mcc",
             "roc_auc", "pr_auc", "log_loss", "brier",
         ]
-        st.dataframe(metrics_df[display_cols], width="stretch", hide_index=True)
+        st.dataframe(metrics_df[cols], width="stretch", hide_index=True)
 
         st.markdown(
             """
-            **Why CatBoost was selected as the winning model:**
-            - Best **ROC-AUC (`0.911`)**, **Log Loss (`0.333`)**, **Brier Score (`0.103`)**, and **MCC (`0.620`)** on untouched future weeks (`2025–2026`).
-            - Handles the categorical `district` feature natively and handles correlated lag features without variance inflation issues.
-            - Outperforms **Naive Persistence** by **+0.101 ROC-AUC** and **+0.214 PR-AUC** (`0.807` vs `0.593`), providing calibrated probabilities for prioritizing districts. *(Note: On F1 at a single threshold, CatBoost beats Naive Persistence modestly — `0.724` vs `0.721` — while Stacking reaches the highest Recall `0.770` and F1 `0.727` at cutoff `0.27`.)*
-            - Simple models (**Logistic Regression**, **Random Forest**) were used strictly as **baselines**. No neural networks or LLMs were used.
-            """
-        )
-
-        st.markdown("#### Model Assumption Checks")
-        st.markdown(
-            """
-            1. **Zero temporal leakage:** Chronological split (`Train < 2025-01-01`, `Test >= 2025-01-01`). All per-district thresholds and OOF probability cutoffs were computed on training data only.
-            2. **Multicollinearity (VIF):** Severe collinearity among lagged case counts (`cases`, `cases_lag_1`, `cases_trend_1w`: `VIF = ∞`; `cases_roll_mean_4`: `VIF = 142.25`) violates Logistic Regression's predictor-independence assumption, while boosting trees handle correlated lags naturally.
-            3. **Skewness & non-linearity:** District weekly cases are strongly right-skewed (`skew = 8.33`); `rainfall_lag_4` shows a much stronger monotonic relationship (`Spearman ρ = 0.254`) than linear (`Pearson r = 0.134`).
-            4. **Calibration:** CatBoost produces the lowest Brier Score (`0.103`) and Log Loss (`0.333`), meaning its output probabilities closely match observed outbreak frequencies.
+            **Quick summary of CatBoost (Winning Model):**
+            - **Accuracy:** `84.9%`  |  **Recall:** `73.4%` (catches 392 of 534 real high-risk weeks)  |  **Precision:** `71.4%`
+            - **ROC-AUC:** `0.911`  |  **PR-AUC:** `0.807`  |  **Log Loss:** `0.333`  |  **Brier Score:** `0.103` (best calibration)
+            - **Assumptions checked:** Zero temporal leakage (train `< 2025`, test `>= 2025`); severe multicollinearity (VIF = ∞ among lagged cases) hurts Logistic Regression but not CatBoost; strong right-skew (`8.33`) and non-linear rainfall effect (`Spearman 0.254` vs `Pearson 0.134`).
+            - **Honest note:** CatBoost beats the simple *"same as this week"* rule modestly on F1 (`0.724` vs `0.721`), but ranks outbreak probability **much better** (`ROC-AUC +0.101`, `PR-AUC +0.214`).
             """
         )
 
         for fname, caption in [
-            ("07_model_comparison.png", "Comparison across key metrics (Baselines vs Advanced Ensembles)"),
-            ("08_roc_pr_curves.png", "ROC and Precision-Recall Curves (2025–2026 Test Set)"),
-            ("09_confusion_matrices.png", "Confusion Matrices: Logistic Regression Baseline vs Winning CatBoost Model"),
-            ("10_calibration_and_errors.png", "Probability Calibration Curve and Per-District F1"),
-            ("11_xai_shap_summary.png", "Global Explainable AI (TreeSHAP Top 15 Features — CatBoost)"),
+            ("07_model_comparison.png", "All 6 Models Compared"),
+            ("08_roc_pr_curves.png", "ROC & Precision-Recall Curves"),
+            ("09_confusion_matrices.png", "Confusion Matrices: Logistic Regression vs CatBoost"),
+            ("10_calibration_and_errors.png", "Calibration Curve & District-Level F1"),
+            ("11_xai_shap_summary.png", "Top 15 Most Important Features (TreeSHAP)"),
         ]:
-            img_path = REPORT_DIR / fname
-            if img_path.exists():
-                st.image(str(img_path), caption=caption, width="stretch")
+            p = REPORT_DIR / fname
+            if p.exists():
+                st.image(str(p), caption=caption, width="stretch")
 
     # =======================================================================
-    # TAB 3: Data, Sources & Limitations
+    # TAB 3: About the Data
     # =======================================================================
     with tab_data:
-        st.subheader("Sri Lankan Dataset Summary (All 25 Districts, 2016–2026)")
+        st.subheader("Sri Lanka Dengue & Weather Dataset (2016–2026)")
         st.markdown(
             f"""
             - **Published Dataset (Kaggle):** [{KAGGLE_URL}]({KAGGLE_URL})
-            - **Public GitHub Repository:** [{GITHUB_URL}]({GITHUB_URL})
+            - **GitHub Repository:** [{GITHUB_URL}]({GITHUB_URL})
+            - **Coverage:** All **25 districts**, **13,774 cleaned weekly records**, **0 missing values** (`2016-01-02` to `2026-09-06`)
             - **Sources:**
-              1. **Weekly dengue cases:** [`thiyangt/denguedatahub`](https://github.com/thiyangt/denguedatahub) (GPL-3), compiled from **Sri Lanka Ministry of Health — Epidemiology Unit** Weekly Epidemiological Reports (WER).
-              2. **Historical daily weather:** [Open-Meteo Historical Weather API](https://archive-api.open-meteo.com/v1/archive) (ERA5 reanalysis, CC BY 4.0) for all **25 district capitals** (`Asia/Colombo` timezone).
-            - **Cleaning performed (`src/preprocess.py`):** Harmonized 26 RDHS regions → 25 districts (merged `Kalmune` into `Ampara`), standardized mixed date formats, removed **4 duplicate weeks** and **3 column-shifted 2026 weeks** (`13,949 → 13,774` rows), verified **0 missing values** and complete 7-day weather coverage.
-            - **Known limitations:** Point-based weather at district capitals; reporting delays & under-reporting of mild cases; 1 missing upstream week for Puttalam (`2026-02-09`); non-weather factors (vector-control campaigns, urbanization, human mobility) excluded; 0 High-risk test weeks in Jaffna during 2025–2026.
-            - **Academic integrity / AI citation:** AI coding assistance was used to help draft boilerplate code, UI styling, and documentation; all data verification, modeling choices, results, and explanations were reviewed and understood by the author.
+              1. Weekly dengue cases from [`thiyangt/denguedatahub`](https://github.com/thiyangt/denguedatahub) (GPL-3), compiled from **Sri Lanka Ministry of Health — Epidemiology Unit** Weekly Epidemiological Reports.
+              2. Historical daily weather from [Open-Meteo Archive API](https://archive-api.open-meteo.com/v1/archive) (ERA5 reanalysis, CC BY 4.0) for all 25 district capitals.
+            - **Cleaning done (`src/preprocess.py`):** Merged `Kalmune` into `Ampara` (26 RDHS areas → 25 districts), standardized mixed dates, removed 4 duplicate weeks and 3 column-shifted 2026 weeks (`13,949 → 13,774` rows).
+            - **AI citation:** AI coding assistance was used to help draft code and UI layout; all data checks, model choices, and results were verified by the author.
             """
         )
-
         for fname, caption in [
-            ("01_national_weekly_cases.png", "National Weekly Dengue Trend (2016–2026) with Train/Test Split"),
-            ("02_district_burden_all25.png", "Total Dengue Cases Across All 25 Sri Lankan Districts"),
-            ("03_seasonality_monsoon.png", "Seasonality: Average Weekly Cases vs Rainfall"),
-            ("04_weather_lag_correlation.png", "Lagged Weather Correlation with Weekly Dengue Cases"),
+            ("01_national_weekly_cases.png", "National Weekly Cases (2016–2026)"),
+            ("02_district_burden_all25.png", "Total Cases by District (All 25)"),
+            ("03_seasonality_monsoon.png", "Monthly Cases vs Rainfall"),
+            ("04_weather_lag_correlation.png", "Lagged Weather Correlation"),
         ]:
-            img_path = REPORT_DIR / fname
-            if img_path.exists():
-                st.image(str(img_path), caption=caption, width="stretch")
+            p = REPORT_DIR / fname
+            if p.exists():
+                st.image(str(p), caption=caption, width="stretch")
 
 
 if __name__ == "__main__":
