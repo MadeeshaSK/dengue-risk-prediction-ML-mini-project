@@ -112,14 +112,14 @@ python src/train.py          # Trains/tunes all 6 models, saves models/model.pkl
 | Naive Persistence *(baseline)* | — | 0.847 | 0.810 | 0.714 | 0.729 | 0.892 | 0.721 | 0.616 | 0.810 | 0.593 | — | — |
 | Logistic Regression *(baseline)* | 0.43 | 0.849 | 0.791 | 0.746 | 0.667 | 0.916 | 0.704 | 0.605 | 0.901 | 0.795 | 0.367 | 0.109 |
 | Random Forest *(baseline)* | 0.50 | 0.852 | 0.788 | 0.766 | 0.650 | 0.926 | 0.703 | 0.609 | 0.907 | 0.803 | 0.337 | 0.105 |
-| LightGBM | 0.44 | 0.849 | 0.807 | 0.724 | 0.715 | 0.899 | 0.719 | 0.616 | 0.907 | 0.803 | 0.336 | 0.105 |
+| LightGBM | 0.45 | 0.852 | 0.807 | 0.733 | 0.710 | 0.904 | 0.721 | 0.620 | 0.907 | 0.804 | 0.336 | 0.105 |
 | **CatBoost (Winner)** | **0.42** | **0.849** | **0.813** | **0.714** | **0.734** | **0.891** | **0.724** | **0.620** | **0.911** | **0.807** | **0.333** | **0.103** |
-| Stacking Ensemble | 0.27 | 0.843 | 0.820 | 0.688 | 0.770 | 0.871 | 0.727 | 0.619 | 0.910 | 0.808 | 0.342 | 0.106 |
+| Stacking Ensemble | 0.28 | 0.845 | 0.820 | 0.695 | 0.764 | 0.876 | 0.728 | 0.622 | 0.910 | 0.808 | 0.341 | 0.106 |
 
 ### Why CatBoost Was Selected
 - Selected by the lowest out-of-fold log loss on training data only (CatBoost `0.277`, Stacking `0.282`, LightGBM `0.283`).
-- On the test set it also has the highest **ROC-AUC (`0.911`)** and **MCC (`0.620`)**, best calibration (**Log Loss `0.333`**, **Brier `0.103`**), and native handling of the categorical `district` feature.
-- Outperforms Naive Persistence by **+0.101 ROC-AUC** and **+0.214 PR-AUC** (`0.807` vs `0.593`). *(Honest comparison: F1 improves modestly from `0.721` to `0.724`; Stacking reaches the highest Recall `0.770` and F1 `0.727` at cutoff `0.27` with slightly weaker calibration.)*
+- On the test set it also has the highest **ROC-AUC (`0.911`)**, best calibration (**Log Loss `0.333`**, **Brier `0.103`**), and native handling of the categorical `district` feature.
+- Outperforms Naive Persistence by **+0.101 ROC-AUC** and **+0.214 PR-AUC** (`0.807` vs `0.593`). *(Honest comparison: F1 improves modestly from `0.721` to `0.724`; Stacking reaches the highest Recall `0.764` and F1 `0.728` at cutoff `0.28` with slightly weaker calibration.)*
 - Best hyperparameters (`TimeSeriesSplit` 5-fold CV): `iterations=600, learning_rate=0.03, depth=4, l2_leaf_reg=3.0`.
 
 ### Model Assumption Checks
